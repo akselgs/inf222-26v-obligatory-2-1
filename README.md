@@ -4,7 +4,7 @@ This project contains a skeleton for INF222 V26 - Obligatory 2.
 
 ## Install and setup
 
-1. Clone this repository
+1. Fork this repository
 2. Install Node on your computer
    - https://nodejs.org/en/download
 3. Open project folder in VScode
