@@ -1,7 +1,36 @@
 grammar Zerow
 
 entry Program:
-    TODO = 'Declare' 'your' 'grammar';
+    (units+=Unit)*
+    (statements+=(Declare | Assign))*
+    (returns+=Return)*;
+
+Unit: 
+    'unit' name=ID;
+
+Declare: 
+    'declare' name=ID 'equals' expr=Expr;
+
+Assign:
+    'assign' expr=Expr 'to' target=[Declare:ID];
+
+Return:
+    'returns' expr=Expr;
+
+Expr:
+    AddSub;
+
+AddSub infers Expr:
+    left=MulDiv (op=('add'|'sub') right=MulDiv)*;
+
+MulDiv infers Expr:
+    left=Unary (op=('mul' | 'div') right=Unary)*;
+
+Unary infers Expr:
+    {infer NegExpr} 'neg' expr=Primary | Primary;
+
+Primary infers Expr:
+    '(' Expr ')' | {infer IntLiteral} value=INT '[' unit=[Unit] ']' | {infer VarRef} ref=[Declare];
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;

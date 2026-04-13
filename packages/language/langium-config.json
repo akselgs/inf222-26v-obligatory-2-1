@@ -5,7 +5,7 @@
             "id": "zerow",
             "grammar": "src/zerow.langium",
             "fileExtensions": [
-                "zw"
+                ".zw"
             ],
             "textMate": {
                 "out": "syntaxes/zerow.tmLanguage.json"
