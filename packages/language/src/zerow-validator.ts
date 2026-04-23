@@ -1,6 +1,6 @@
 import type { ValidationAcceptor, ValidationChecks } from 'langium';
 //import { Program, ZerowAstType } from './generated/ast.js';
-import { Program, ZerowAstType, isDeclare, isAssign, isVarRef, Expr, isIntLiteral, isNegExpr} from './generated/ast.js';
+import { Program, ZerowAstType, isDeclare, isAssign, isVarRef, Expr, isIntLiteral, isNegExpr, isBinaryExpr} from './generated/ast.js';
 import type { ZerowServices } from './zerow-module.js';
 
 /**
@@ -15,7 +15,7 @@ export function registerValidationChecks(services: ZerowServices) {
             validator.checkProgram, 
             validator.checkNoDuplicateDeclarations,
             validator.checkNoAssignBeforeDeclaration,
-            validator.checkUnitConsitency,
+            validator.checkUnitConsistency,
         ]
 
     };
@@ -62,7 +62,7 @@ export class ZerowValidator {
         }
     }
 
-    checkUnitConsitency(model: Program, accept: ValidationAcceptor): void {
+    checkUnitConsistency(model: Program, accept: ValidationAcceptor): void {
         const currentUnit = new Map<string, string>();
         for (const statement of model.statements) {
             if (isDeclare(statement)) {
@@ -77,6 +77,9 @@ export class ZerowValidator {
                 }
             }
         }
+        for (const ret of model.returns) {
+            this.checkMatchingBinaryUnits(ret.expr, currentUnit, accept);
+        }
     }
 
 
@@ -86,15 +89,19 @@ export class ZerowValidator {
             return;
         } else if (isNegExpr(expr)) {
             this.checkMatchingBinaryUnits(expr.expr, currentUnit, accept)
-        } else {
+        } else if (isBinaryExpr(expr)) {
             const leftUnit = this.exprToUnitString(expr.left, currentUnit);
             if (expr.right && leftUnit) {
                 const rightUnit = this.exprToUnitString(expr.right, currentUnit)
+                
                 if (leftUnit !== rightUnit) {
                     accept('error', `Unit mismatch: '${leftUnit}' and '${rightUnit}'.`, { node: expr });
                 }
+                this.checkMatchingBinaryUnits(expr.left, currentUnit, accept);
                 this.checkMatchingBinaryUnits(expr.right, currentUnit, accept);
             }
+        } else {
+            this.checkMatchingBinaryUnits(expr.left, currentUnit, accept);
         }
     }
     
@@ -108,7 +115,7 @@ export class ZerowValidator {
 
         } else if (isNegExpr(expr)) {
             this.checkExprRefs(expr.expr, declared, accept);
-        } else {
+        } else if (isBinaryExpr(expr)) {
             this.checkExprRefs(expr.left, declared, accept);
             if (expr.right) {
                 this.checkExprRefs(expr.right, declared, accept);
@@ -119,12 +126,14 @@ export class ZerowValidator {
 
     private exprToUnitString(expr: Expr, currentUnit: Map<string, string>): string | undefined {
         if (isIntLiteral(expr)) {
-            return expr.unit.ref?.name;
+            return expr.unit?.ref?.name;
         } else if (isVarRef(expr)) {
-            const name = expr.ref.ref?.name;
+            const name = expr.ref?.ref?.name;
             return name ? currentUnit.get(name) : undefined
         } else if (isNegExpr(expr)) {
             return this.exprToUnitString(expr.expr, currentUnit);
+        } else if (isBinaryExpr(expr)){
+            return this.exprToUnitString(expr.left, currentUnit);
         } else {
             return this.exprToUnitString(expr.left, currentUnit);
         }

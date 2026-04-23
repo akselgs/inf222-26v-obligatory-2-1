@@ -21,10 +21,10 @@ Expr:
     AddSub;
 
 AddSub infers Expr:
-    left=MulDiv (op=('add'|'sub') right=MulDiv)*;
+    left=MulDiv ({infer BinaryExpr.left=current} op=('add'|'sub') right=MulDiv)*;
 
 MulDiv infers Expr:
-    left=Unary (op=('mul' | 'div') right=Unary)*;
+    left=Unary ({infer BinaryExpr.left=current} op=('mul' | 'div') right=Unary)*;
 
 Unary infers Expr:
     {infer NegExpr} 'neg' expr=Primary | Primary;
